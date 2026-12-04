@@ -139,7 +139,7 @@ export type IntelMarkets = {
 export type IntelManifest = {
   started_at: string;
   finished_at: string;
-  jobs: Record<string, { ok: boolean; bytes?: number; error?: string }>;
+  jobs: Record<string, { ok: boolean; bytes?: number | Record<string, number>; error?: string }>;
 };
 
 export const getIntelMacro = () => load<IntelMacro>("macro.json");
@@ -147,6 +147,77 @@ export const getIntelLiquidity = () => load<IntelLiquidity>("liquidity.json");
 export const getIntelOverheat = () => load<IntelOverheat>("overheat.json");
 export const getIntelMarkets = () => load<IntelMarkets>("markets.json");
 export const getIntelManifest = () => load<IntelManifest>("_manifest.json");
+
+// ── ontology/*.json + universe.json ───────────────────────────
+export type OntoFactor = { key: string; label: string; unit: string; desc: string };
+export type OntoWindow = { start: string; end: string; weeks: number };
+export type OntoNode = {
+  id: string;
+  type: "Factor" | "Sector" | "Industry" | "Index";
+  label: string;
+  desc?: string;
+  unit?: string;
+  etf?: string | null;
+  sector?: string;
+};
+export type OntoEdge = {
+  s: string;
+  t: string;
+  type: "PART_OF" | "SENSITIVE_TO";
+  beta?: number;
+  tstat?: number;
+  sig?: boolean;
+};
+export type IntelOntologyGraph = {
+  updated_at: string;
+  window: OntoWindow;
+  factors: OntoFactor[];
+  node_count: number;
+  edge_count: number;
+  nodes: OntoNode[];
+  edges: OntoEdge[];
+};
+export type StockExposure = {
+  ticker: string;
+  beta?: number[];
+  t?: number[];
+  r2?: number;
+  peers?: Array<[string, number]>;
+};
+export type IntelExposures = {
+  updated_at: string;
+  window: OntoWindow;
+  factors: OntoFactor[];
+  t_significant: number;
+  sectors: Array<{ sector: string; etf: string; beta: number[]; t: number[]; r2: number }>;
+  stocks: StockExposure[];
+  method: string;
+};
+export type UniverseMember = {
+  ticker: string;
+  name: string;
+  tier: "core" | "extended";
+  index: string | null;
+  sector: string;
+  industry: string | null;
+  sector_source: "GICS" | "SIC";
+  exchange: string | null;
+  is_adr: boolean;
+  price: number | null;
+  dollar_volume_m: number | null;
+};
+export type IntelUniverse = {
+  updated_at: string;
+  count: number;
+  core: number;
+  extended: number;
+  filter: string;
+  members: UniverseMember[];
+};
+
+export const getOntologyGraph = () => load<IntelOntologyGraph>("ontology/graph.json");
+export const getOntologyExposures = () => load<IntelExposures>("ontology/exposures.json");
+export const getIntelUniverse = () => load<IntelUniverse>("universe.json");
 
 /** Find a card by slug across all groups/categories. */
 export function findCard<T extends { slug: string }>(

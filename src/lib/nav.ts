@@ -34,6 +34,7 @@ import {
   Grid2X2,
   Home,
   Landmark,
+  Network,
   LineChart,
   ScanSearch,
   Star,
@@ -66,6 +67,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/", label: "홈", icon: Home },
       { href: "/intel", label: "마켓 인텔리전스", icon: Gauge, premium: true },
+      { href: "/ontology", label: "마켓 온톨로지", icon: Network, premium: true },
       { href: "/heatmap", label: "히트맵", icon: Grid2X2 },
       { href: "/macro", label: "매크로", icon: TrendingUp },
       { href: "/sentiment", label: "센티먼트", icon: Activity },

@@ -22,6 +22,7 @@ import {
   fmtPrice,
   heatBg,
   retColor,
+  SECTOR_KO,
 } from "./format";
 import { BreadthChart, NetLiquidityOverlay, ScoreHistoryChart } from "./intel-charts";
 import { ScoreBar, ScoreGauge, Sparkline, scoreColor } from "./visuals";
@@ -44,20 +45,6 @@ const KEY_MACRO = [
 const KEY_MARKETS = [
   "spx", "ndx", "rut", "vix", "wti", "natgas", "gold", "silver", "copper", "dxy", "usdkrw", "usdjpy",
 ];
-const SECTOR_KO: Record<string, string> = {
-  "Information Technology": "기술",
-  "Communication Services": "커뮤니케이션",
-  "Consumer Discretionary": "경기소비재",
-  "Consumer Staples": "필수소비재",
-  Financials: "금융",
-  "Health Care": "헬스케어",
-  Industrials: "산업재",
-  Energy: "에너지",
-  Materials: "소재",
-  Utilities: "유틸리티",
-  "Real Estate": "부동산",
-  Unclassified: "미분류",
-};
 
 export default async function IntelPage() {
   const [macro, liq, heat, markets, manifest] = await Promise.all([

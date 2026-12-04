@@ -91,3 +91,19 @@ export function fmtDate(iso: string | undefined): string {
   if (!iso) return "-";
   return iso.slice(0, 10);
 }
+
+/** Korean labels for the 11 GICS sectors (shared by /intel and /ontology). */
+export const SECTOR_KO: Record<string, string> = {
+  "Information Technology": "기술",
+  "Communication Services": "커뮤니케이션",
+  "Consumer Discretionary": "경기소비재",
+  "Consumer Staples": "필수소비재",
+  Financials: "금융",
+  "Health Care": "헬스케어",
+  Industrials: "산업재",
+  Energy: "에너지",
+  Materials: "소재",
+  Utilities: "유틸리티",
+  "Real Estate": "부동산",
+  Unclassified: "미분류",
+};
