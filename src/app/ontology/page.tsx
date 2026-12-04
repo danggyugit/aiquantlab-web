@@ -1,26 +1,27 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { getIntelUniverse, getOntologyExposures, getOntologyGraph } from "@/lib/intel";
-import { OntologyExplorer, type ClientStock } from "./ontology-explorer";
+import { getOntologyExposures, getOntologyFactors, getOntologyGraph } from "@/lib/intel";
+import { OntologyExplorer } from "./ontology-explorer";
 
 export const metadata = { title: "마켓 온톨로지 · AI Quant Lab" };
 export const revalidate = 600;
 
 /**
- * Market ontology: how macro factors connect to sectors, industries and
- * stocks, with a shock simulator and a stock explorer.
+ * Market ontology: how 16 macro / risk / style / geopolitical factors reach
+ * sectors, industries and stocks — with the reason for each link, replay of
+ * real market episodes and a shock simulator with knock-on effects.
  *
- * Data: market-intel-data `data/ontology/{graph,exposures}.json` joined with
- * `data/universe.json` (stock attributes). Betas come from a 2-year weekly
- * regression on S&P 500 + macro factor changes (see that repo's README).
+ * Data: market-intel-data `data/ontology/{graph,exposures,factors}.json`
+ * (server) and `/api/ontology/stocks` (client, stock layer).
  */
 export default async function OntologyPage() {
-  const [graph, exposures, universe] = await Promise.all([
+  const [graph, exposures, factorData] = await Promise.all([
     getOntologyGraph(),
     getOntologyExposures(),
-    getIntelUniverse(),
+    getOntologyFactors(),
   ]);
 
-  if (!graph || !exposures || !universe) {
+  // `groups` only exists in the v2 schema — an older graph.json shows the "not ready" state.
+  if (!graph || !exposures || !factorData || !graph.groups) {
     return (
       <Shell>
         <Card>
@@ -32,39 +33,19 @@ export default async function OntologyPage() {
     );
   }
 
-  // Join stock attributes (universe) with betas/peers (exposures), trimmed to
-  // what the client needs so the page payload stays small.
-  const exp = new Map(exposures.stocks.map((s) => [s.ticker, s]));
-  const stocks: ClientStock[] = universe.members.map((m) => {
-    const e = exp.get(m.ticker);
-    return {
-      ticker: m.ticker,
-      name: m.name.length > 48 ? `${m.name.slice(0, 47)}…` : m.name,
-      sector: m.sector,
-      industry: m.industry,
-      index: m.index,
-      core: m.tier === "core",
-      dv: m.dollar_volume_m,
-      beta: e?.beta,
-      t: e?.t,
-      r2: e?.r2,
-      peers: e?.peers,
-    };
-  });
+  const industries = graph.nodes.filter((n) => n.type === "Industry").length;
+  const counts = graph.edges.reduce<Record<string, number>>((acc, e) => {
+    if (e.type === "SENSITIVE_TO" && e.status) acc[e.status] = (acc[e.status] ?? 0) + 1;
+    return acc;
+  }, {});
 
   return (
     <Shell
-      subtitle={`요인 ${graph.factors.length} · 섹터 ${exposures.sectors.length} · 산업 ${
-        graph.nodes.filter((n) => n.type === "Industry").length
-      } · 종목 ${stocks.length.toLocaleString()} · 분석 기간 ${exposures.window.start.slice(0, 10)} ~ ${exposures.window.end.slice(0, 10)} (${exposures.window.weeks}주) · 갱신 ${exposures.updated_at.slice(0, 16).replace("T", " ")} UTC`}
+      subtitle={`요인 ${graph.factors.length} · 섹터 ${exposures.sectors.length} · 분석 산업 ${exposures.industries.length} (전체 ${industries}) · 검증된 경로 ${
+        counts.verified ?? 0
+      } · 원인 불명 동조 ${counts.statistical ?? 0} · 분석 기간 ${exposures.window.start.slice(0, 10)} ~ ${exposures.window.end.slice(0, 10)} (${exposures.window.weeks}주) · 갱신 ${graph.updated_at.slice(0, 16).replace("T", " ")} UTC`}
     >
-      <OntologyExplorer
-        factors={exposures.factors}
-        sectors={exposures.sectors}
-        tSig={exposures.t_significant}
-        stocks={stocks}
-        method={exposures.method}
-      />
+      <OntologyExplorer graph={graph} exposures={exposures} factorData={factorData} />
     </Shell>
   );
 }
@@ -75,7 +56,7 @@ function Shell({ subtitle, children }: { subtitle?: string; children: React.Reac
       <header className="flex flex-col gap-1.5">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">마켓 온톨로지</h1>
         <p className="text-sm text-muted-foreground">
-          매크로 요인 → 섹터 → 산업 → 종목이 어떻게 연결되어 있는지, 충격이 오면 어디로 번지는지
+          금리·유가·달러·공포·스타일·지정학 요인이 어떤 경로로 섹터·산업·종목에 번지는지 — 왜 그런지까지
         </p>
         {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
       </header>

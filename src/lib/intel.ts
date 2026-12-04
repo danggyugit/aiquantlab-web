@@ -149,49 +149,94 @@ export const getIntelMarkets = () => load<IntelMarkets>("markets.json");
 export const getIntelManifest = () => load<IntelManifest>("_manifest.json");
 
 // ── ontology/*.json + universe.json ───────────────────────────
-export type OntoFactor = { key: string; label: string; unit: string; desc: string };
-export type OntoWindow = { start: string; end: string; weeks: number };
+export type OntoWindow = { start: string; end: string; weeks: number; recent_weeks: number };
+export type OntoFactor = {
+  key: string;
+  label: string;
+  group: string;
+  unit: "%" | "bp" | "pt";
+  desc: string;
+  /** A "typical big week" — default slider step and label scale. */
+  shock: number;
+};
+/**
+ * verified    statistics + known economic channel agree
+ * style       the target *is* that style (value/growth, momentum, size)
+ * statistical significant and stable, but no known cause (may be coincidence)
+ * contrary    significant, opposite to the expected channel
+ * theory      expected channel, not visible in recent data
+ */
+export type OntoStatus = "verified" | "style" | "statistical" | "contrary" | "theory";
 export type OntoNode = {
   id: string;
   type: "Factor" | "Sector" | "Industry" | "Index";
   label: string;
+  group?: string;
   desc?: string;
   unit?: string;
-  etf?: string | null;
+  etf?: string;
   sector?: string;
+  members?: number;
 };
 export type OntoEdge = {
   s: string;
   t: string;
-  type: "PART_OF" | "SENSITIVE_TO";
+  type: "PART_OF" | "SENSITIVE_TO" | "LINKED";
+  status?: OntoStatus;
   beta?: number;
   tstat?: number;
-  sig?: boolean;
+  total?: number;
+  recent?: number;
+  change?: "flipped" | "stronger" | "weaker";
+  why?: string;
+  pcorr?: number;
+  corr?: number;
 };
 export type IntelOntologyGraph = {
   updated_at: string;
   window: OntoWindow;
+  groups: Record<string, string>;
   factors: OntoFactor[];
+  t_significant: number;
   node_count: number;
   edge_count: number;
   nodes: OntoNode[];
   edges: OntoEdge[];
+  method: string;
 };
-export type StockExposure = {
-  ticker: string;
-  beta?: number[];
-  t?: number[];
-  r2?: number;
-  peers?: Array<[string, number]>;
-};
+export type ExposureRow = { beta: number[]; t: number[]; total: number[]; r2: number; recent?: number[] };
 export type IntelExposures = {
   updated_at: string;
   window: OntoWindow;
+  factors: string[];
+  sectors: Array<ExposureRow & { sector: string; etf: string }>;
+  industries: Array<ExposureRow & { industry: string; sector: string; members: number }>;
+};
+export type OntoEpisode = {
+  date: string;
+  name: string | null;
+  label: string;
+  in_window: boolean;
+  factors: Array<number | null>;
+  sectors: Array<number | null>;
+  industries: Array<number | null>;
+};
+export type IntelOntoFactors = {
+  updated_at: string;
+  window: OntoWindow;
+  groups: Record<string, string>;
   factors: OntoFactor[];
+  latest: Array<{ key: string; week: number | null; four_weeks: number | null; z: number | null }>;
+  regimes: Record<string, { label: string; weeks: number; cov: number[][] }>;
+  sector_order: string[];
+  industry_order: string[];
+  episodes: OntoEpisode[];
+};
+export type IntelOntoStocks = {
+  updated_at: string;
+  factors: string[];
   t_significant: number;
-  sectors: Array<{ sector: string; etf: string; beta: number[]; t: number[]; r2: number }>;
-  stocks: StockExposure[];
-  method: string;
+  stocks: Array<{ ticker: string; b?: number[]; t?: number[]; r2?: number; peers?: Array<[string, number]> }>;
 };
 export type UniverseMember = {
   ticker: string;
@@ -217,6 +262,8 @@ export type IntelUniverse = {
 
 export const getOntologyGraph = () => load<IntelOntologyGraph>("ontology/graph.json");
 export const getOntologyExposures = () => load<IntelExposures>("ontology/exposures.json");
+export const getOntologyFactors = () => load<IntelOntoFactors>("ontology/factors.json");
+export const getOntologyStocks = () => load<IntelOntoStocks>("ontology/stocks.json");
 export const getIntelUniverse = () => load<IntelUniverse>("universe.json");
 
 /** Find a card by slug across all groups/categories. */
