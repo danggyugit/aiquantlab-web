@@ -1,0 +1,93 @@
+import type { MacroCard } from "@/lib/intel";
+
+/** Display a macro card value in a compact, unit-aware way. */
+export function fmtMacroValue(c: Pick<MacroCard, "value" | "unit">): string {
+  const v = c.value;
+  if (v === undefined || v === null || Number.isNaN(v)) return "-";
+  switch (c.unit) {
+    case "%":
+      return `${v.toFixed(2)}%`;
+    case "%p":
+      return `${v >= 0 ? "+" : ""}${v.toFixed(2)}%p`;
+    case "백만$":
+      return `$${(v / 1e6).toFixed(2)}T`;
+    case "십억$":
+      return v >= 1000 ? `$${(v / 1e3).toFixed(2)}T` : `$${v.toFixed(1)}B`;
+    case "건":
+      return v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : `${(v / 1e3).toFixed(0)}K`;
+    case "천명":
+      return `${v >= 0 ? "+" : ""}${v.toFixed(0)}K`;
+    case "천건":
+      return `${(v / 1e3).toFixed(2)}M`;
+    default:
+      return v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v.toFixed(2);
+  }
+}
+
+/** Display a change in the card's unit (percentage-type units → %p). */
+export function fmtMacroChange(c: Pick<MacroCard, "unit">, d: number | null | undefined): string {
+  if (d === undefined || d === null || Number.isNaN(d)) return "-";
+  const sign = d > 0 ? "+" : "";
+  switch (c.unit) {
+    case "%":
+    case "%p":
+      return `${sign}${d.toFixed(2)}%p`;
+    case "백만$":
+      return `${sign}$${(d / 1e3).toFixed(0)}B`;
+    case "십억$":
+      return `${sign}$${d.toFixed(1)}B`;
+    case "건":
+      return `${sign}${(d / 1e3).toFixed(0)}K`;
+    case "천명":
+    case "천건":
+      return `${sign}${d.toFixed(0)}K`;
+    default:
+      return `${sign}${d.toFixed(2)}`;
+  }
+}
+
+/** Price with sensible precision for indices, commodities and FX. */
+export function fmtPrice(v: number | undefined): string {
+  if (v === undefined || v === null) return "-";
+  if (v >= 10000) return v.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  if (v >= 100) return v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return v.toFixed(v >= 10 ? 2 : 3);
+}
+
+export function fmtPct(v: number | null | undefined, digits = 1): string {
+  if (v === undefined || v === null || Number.isNaN(v)) return "-";
+  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}%`;
+}
+
+/** Tailwind text colour for a signed return. */
+export function retColor(v: number | null | undefined): string {
+  if (v === undefined || v === null || v === 0) return "text-muted-foreground";
+  return v > 0 ? "text-success" : "text-destructive";
+}
+
+/**
+ * Background for a heat cell: green for gains, red for losses, scaled to
+ * `scale` (the move that reaches full intensity).
+ */
+export function heatBg(v: number | null | undefined, scale: number): string {
+  if (v === undefined || v === null) return "transparent";
+  const a = Math.min(Math.abs(v) / scale, 1) * 0.55 + 0.05;
+  return v >= 0 ? `oklch(0.696 0.17 162.48 / ${a})` : `oklch(0.637 0.237 25.331 / ${a})`;
+}
+
+/**
+ * Colour of a change arrow given which direction is "good" for the series.
+ * Returns success/destructive/muted classes.
+ */
+export function changeTone(higherIs: MacroCard["higher_is"], d: number | null | undefined): string {
+  if (d === undefined || d === null || d === 0 || higherIs === "neutral" || !higherIs) {
+    return "text-muted-foreground";
+  }
+  const good = higherIs === "good" ? d > 0 : d < 0;
+  return good ? "text-success" : "text-destructive";
+}
+
+export function fmtDate(iso: string | undefined): string {
+  if (!iso) return "-";
+  return iso.slice(0, 10);
+}

@@ -1,0 +1,161 @@
+/**
+ * Market-intelligence data from the market-intel-data repo (GitHub raw).
+ *
+ * The always-on MacBook runs `python -m mi.pipeline` daily (launchd, 07:40 KST)
+ * and commits `data/*.json`. Schemas mirror that repo's README.
+ *
+ * Override the base with MARKET_INTEL_BASE (e.g. a branch or a local server).
+ * Every loader returns `null` on failure so the page can render a
+ * "data not ready" state instead of erroring.
+ */
+
+const DEFAULT_BASE = "https://raw.githubusercontent.com/danggyugit/market-intel-data/main/data";
+const BASE = (process.env.MARKET_INTEL_BASE ?? DEFAULT_BASE).replace(/\/$/, "");
+const REVALIDATE_SECONDS = 600;
+
+/** `[date, value]` pairs — compact chart history. */
+export type Points = Array<[string, number]>;
+
+async function load<T>(file: string): Promise<T | null> {
+  try {
+    const res = await fetch(`${BASE}/${file}`, {
+      next: { revalidate: REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+// ── macro.json ────────────────────────────────────────────────
+export type MacroCard = {
+  slug: string;
+  fred_id?: string;
+  label: string;
+  unit?: string;
+  freq?: string;
+  higher_is?: "good" | "bad" | "neutral";
+  date?: string;
+  value?: number;
+  prev?: number | null;
+  change?: number | null;
+  change_1y?: number | null;
+  pct_10y?: number | null;
+  stale: boolean;
+  error?: string;
+  history?: Points;
+};
+export type IntelMacro = {
+  updated_at: string;
+  categories: Array<{ id: string; label: string; cards: MacroCard[] }>;
+};
+
+// ── liquidity.json / overheat.json ────────────────────────────
+export type ScoreComponent = {
+  key: string;
+  label: string;
+  group?: string;
+  unit: string;
+  weight: number;
+  desc: string;
+  value: number | null;
+  score: number | null;
+  signal: string;
+};
+export type IntelLiquidity = {
+  updated_at: string;
+  asof: string;
+  score: number;
+  regime: string;
+  regime_label: string;
+  change_4w: number | null;
+  change_13w: number | null;
+  summary: string;
+  components: ScoreComponent[];
+  net_liquidity: {
+    unit: string;
+    latest: number;
+    date: string;
+    change_4w: number | null;
+    change_13w: number | null;
+    history: Points;
+    spx_overlay: Points | null;
+  };
+  score_history: Points;
+  method: string;
+};
+export type IntelBreadth = {
+  date: string;
+  members: number;
+  above200: number;
+  above50: number;
+  net_highs: number;
+  history: { above200: Points; above50: Points; net_highs: Points };
+  note: string;
+  by_sector?: Array<{ sector: string; above200: number; members: number }>;
+};
+export type IntelOverheat = {
+  updated_at: string;
+  asof: string;
+  score: number;
+  level: string;
+  level_label: string;
+  change_4w: number | null;
+  change_13w: number | null;
+  summary: string;
+  components: ScoreComponent[];
+  score_history: Points;
+  method: string;
+  /** S&P 1500 (feeds the score). */
+  breadth?: IntelBreadth;
+  /** Liquidity-filtered whole US market (display only). */
+  breadth_all?: IntelBreadth;
+};
+
+// ── markets.json ──────────────────────────────────────────────
+export type PeriodKey = "1d" | "1w" | "1m" | "3m" | "ytd" | "1y";
+export type MarketCard = {
+  slug: string;
+  symbol: string;
+  label: string;
+  unit?: string;
+  date?: string;
+  value?: number;
+  returns?: Partial<Record<PeriodKey, number | null>>;
+  high_52w?: number;
+  low_52w?: number;
+  history?: Points;
+  error?: string;
+};
+export type IntelMarkets = {
+  updated_at: string;
+  stale: boolean;
+  groups: Array<{ id: string; label: string; cards: MarketCard[] }>;
+};
+
+// ── _manifest.json ────────────────────────────────────────────
+export type IntelManifest = {
+  started_at: string;
+  finished_at: string;
+  jobs: Record<string, { ok: boolean; bytes?: number; error?: string }>;
+};
+
+export const getIntelMacro = () => load<IntelMacro>("macro.json");
+export const getIntelLiquidity = () => load<IntelLiquidity>("liquidity.json");
+export const getIntelOverheat = () => load<IntelOverheat>("overheat.json");
+export const getIntelMarkets = () => load<IntelMarkets>("markets.json");
+export const getIntelManifest = () => load<IntelManifest>("_manifest.json");
+
+/** Find a card by slug across all groups/categories. */
+export function findCard<T extends { slug: string }>(
+  groups: Array<{ cards: T[] }> | undefined,
+  slug: string,
+): T | undefined {
+  for (const g of groups ?? []) {
+    const c = g.cards.find((x) => x.slug === slug);
+    if (c) return c;
+  }
+  return undefined;
+}
