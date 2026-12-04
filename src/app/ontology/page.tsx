@@ -3,7 +3,10 @@ import { getOntologyExposures, getOntologyFactors, getOntologyGraph } from "@/li
 import { OntologyExplorer } from "./ontology-explorer";
 
 export const metadata = { title: "마켓 온톨로지 · AI Quant Lab" };
-export const revalidate = 600;
+// Render per request (the JSON fetches are still cached for 10 min in the data
+// cache). With static ISR a single failed or out-of-date fetch at build time
+// froze the "not ready" page in regional edge caches for 10+ minutes.
+export const dynamic = "force-dynamic";
 
 /**
  * Market ontology: how 16 macro / risk / style / geopolitical factors reach
@@ -26,7 +29,7 @@ export default async function OntologyPage() {
       <Shell>
         <Card>
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            온톨로지 데이터를 아직 불러올 수 없습니다. 맥북 수집 작업(매일 07:40 KST) 이후 다시 확인해 주세요.
+            온톨로지 데이터를 아직 불러올 수 없습니다. 잠시 후 새로고침해 주세요. 계속되면 맥북 수집 작업(매일 07:40 KST) 상태를 확인해 주세요.
           </CardContent>
         </Card>
       </Shell>
