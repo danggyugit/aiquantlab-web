@@ -94,12 +94,12 @@ export function RegimeView({ data }: { data: IntelRegime }) {
       </Card>
 
       {/* ═══ 1. Where are we ═══ */}
-      <Section title="1. 지금 어디에 있나" subtitle="26개 지표의 현재 값과 2005년 이후 분포에서의 위치(백분위) · 6개월 전 대비">
+      <Section title="1. 지금 어디에 있나" subtitle={`${data.features.length}개 지표의 현재 값과 2005년 이후 분포에서의 위치(백분위) · 6개월 전 대비`}>
         <FeatureGrid data={data} />
       </Section>
 
       {/* ═══ 2. Analogs ═══ */}
-      <Section title="2. 과거 어느 때와 비슷한가" subtitle="7개 그룹을 같은 비중으로 비교한 거리 · 최근 1년은 제외 · 서로 6개월 이상 떨어진 8개 시점">
+      <Section title="2. 과거 어느 때와 비슷한가" subtitle={`${data.groups.length}개 그룹(주도주 흐름 포함)을 같은 비중으로 비교한 거리 · 최근 1년은 제외 · 서로 6개월 이상 떨어진 ${data.episodes.length}개 시점`}>
         <Card>
           <CardContent className="pt-4">
             <Timeline timeline={data.timeline} episodes={data.episodes} quadrants={data.quadrant_history} selected={sel} onSelect={setSel} />
@@ -138,8 +138,13 @@ export function RegimeView({ data }: { data: IntelRegime }) {
       {/* ═══ 3. What followed ═══ */}
       <Section
         title="3. 그때 이후 무엇이 올랐나"
-        subtitle="유사 시점 8곳 이후 실제 수익률 · 섹터·스타일은 S&P 500 대비, 산업은 S&P 1500 동일가중 대비 초과수익"
+        subtitle="먼저 최근 실제 흐름, 그다음 과거 유사 시점 이후의 기록 · 섹터·스타일은 S&P 500 대비, 산업은 S&P 1500 동일가중 대비 초과수익"
       >
+        {data.recent && <RecentMoves recent={data.recent} />}
+        <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
+          아래 표들은 <b className="text-foreground">최근이 아니라</b>, 과거 유사 시점 {data.episodes.length}곳 <b className="text-foreground">이후</b> 실제로
+          일어난 일입니다. 위 &ldquo;최근 실제 흐름&rdquo;과 방향이 반대일 수 있고, 그 자체가 &ldquo;앞으로 그렇게 된다&rdquo;는 뜻은 아닙니다.
+        </p>
         <div className="flex gap-1">
           {data.horizons.map((hh) => (
             <button
@@ -159,7 +164,7 @@ export function RegimeView({ data }: { data: IntelRegime }) {
       {/* ═══ 4. Stocks ═══ */}
       <Section
         title="4. 종목 추출 — 유사 국면 뒤 6개월 동안 강했던 종목"
-        subtitle="S&P 1500 현재 구성 종목 · 점수 50 = 평균 · 종목 자신의 기록 50% + 소속 산업 기록 50%"
+        subtitle="S&P 1500 현재 구성 종목 · 점수 50 = 평균 · 종목 자신의 기록 50% + 소속 산업 기록 50% · 점수는 과거 유사 국면 뒤의 기록, '최근 6개월'은 이미 일어난 일"
       >
         {vd && !vd.pickSkill && (
           <p className="text-xs text-amber-400">
@@ -465,6 +470,94 @@ function PickTable({ title, rows, compact }: { title: string; rows: RegimePick[]
   );
 }
 
+function RecentMoves({ recent }: { recent: NonNullable<IntelRegime["recent"]> }) {
+  const groups: Array<[string, string]> = [
+    ["index", "지수 (수익률)"],
+    ["sector", "섹터 (S&P 500 대비)"],
+    ["style", "스타일 (S&P 500 대비)"],
+  ];
+  const cell = (v: number | null | undefined, unit: string) => (
+    <td className={cn("py-0.5 text-right tabular-nums", signCls(v))}>{v === null || v === undefined ? "–" : `${fmtSigned(v)}${unit}`}</td>
+  );
+  const sm = recent.semis;
+  return (
+    <Card className="border-sky-500/40">
+      <CardContent className="flex flex-col gap-3 pt-3">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <span className="text-sm font-semibold">최근 실제 흐름</span>
+          <span className="text-xs text-muted-foreground">이미 일어난 일 · 예측 아님 · 최근 3개월 / 6개월</span>
+        </div>
+        {sm && (
+          <p className="text-xs">
+            반도체·장비(S&P 1500 동일가중): {sm.peak_date} 고점 이후 <b className={signCls(sm.from_peak)}>{fmtSigned(sm.from_peak ?? 0)}%</b> · 최근 3개월{" "}
+            <b className={signCls(sm.ret_13)}>{fmtSigned(sm.ret_13 ?? 0)}%</b> · 6개월 <b className={signCls(sm.ret_26)}>{fmtSigned(sm.ret_26 ?? 0)}%</b> · 1년{" "}
+            <b className={signCls(sm.ret_52)}>{fmtSigned(sm.ret_52 ?? 0)}%</b>
+          </p>
+        )}
+        <div className="grid gap-3 lg:grid-cols-3">
+          {groups.map(([g, label]) => {
+            const rows = recent.assets.filter((a) => a.group === g);
+            if (!rows.length) return null;
+            const sorted = g === "index" ? rows : [...rows].sort((a, b) => (b["26"] ?? -999) - (a["26"] ?? -999));
+            const unit = g === "index" ? "%" : "%p";
+            return (
+              <table key={g} className="w-full self-start text-xs">
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="py-0.5 text-left font-normal">{label}</th>
+                    <th className="py-0.5 text-right font-normal">3개월</th>
+                    <th className="py-0.5 text-right font-normal">6개월</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sorted.map((r) => (
+                    <tr key={r.key} className="border-t border-border/40">
+                      <td className="py-0.5">{r.label}</td>
+                      {cell(r["13"], unit)}
+                      {cell(r["26"], unit)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            );
+          })}
+        </div>
+        {recent.industries_top && recent.industries_bottom && (
+          <div className="grid gap-3 lg:grid-cols-2">
+            {(
+              [
+                ["최근 6개월 강했던 세부 산업", recent.industries_top],
+                ["최근 6개월 약했던 세부 산업", recent.industries_bottom],
+              ] as const
+            ).map(([title, rows]) => (
+              <table key={title} className="w-full self-start text-xs">
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="py-0.5 text-left font-normal">{title} (S&P 1500 동일가중 대비)</th>
+                    <th className="py-0.5 text-right font-normal">3개월</th>
+                    <th className="py-0.5 text-right font-normal">6개월</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.name} className="border-t border-border/40">
+                      <td className="py-0.5">
+                        {r.name} <span className="text-muted-foreground">· {SECTOR_KO[r.sector ?? ""] ?? r.sector}</span>
+                      </td>
+                      {cell(r["13"], "%p")}
+                      {cell(r["26"], "%p")}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function Kpi({ title, main, sub, good }: { title: string; main: string; sub: string; good: boolean | null }) {
   return (
     <div className={cn("rounded-lg border p-3", good === true && "border-emerald-500/40", good === false && "border-amber-400/50")}>
@@ -546,6 +639,42 @@ function Validation({ v }: { v: RegimeValidation }) {
           </svg>
         </CardContent>
       </Card>
+      {v.feature_sets && v.feature_sets.length > 1 && (
+        <Card>
+          <CardContent className="overflow-x-auto pt-3">
+            <div className="mb-1 text-xs text-muted-foreground">
+              주도주 흐름(기술주 상대 성과·반도체 추세 등)을 비교 지표에 넣기 전과 후 — 같은 설정({v.episodes}개 국면, {H_LABEL[v.horizon_weeks]})
+            </div>
+            <table className="w-full text-xs">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th className="py-1 text-left font-normal">비교 지표</th>
+                  <th className="py-1 text-right font-normal">섹터 순위 상관</th>
+                  <th className="py-1 text-right font-normal">상위3−하위3</th>
+                  <th className="py-1 text-right font-normal">상위 30종목</th>
+                  <th className="py-1 text-right font-normal">하위 30종목</th>
+                  <th className="py-1 text-right font-normal">S&P 방향 적중</th>
+                </tr>
+              </thead>
+              <tbody>
+                {v.feature_sets.map((x) => (
+                  <tr key={x.label} className="border-t border-border/40">
+                    <td className="py-1">{x.label}</td>
+                    <td className="py-1 text-right tabular-nums">{x.sector_ic?.mean.toFixed(2)}</td>
+                    <td className={cn("py-1 text-right tabular-nums", signCls(x.sector_spread?.mean))}>{fmtSigned(x.sector_spread?.mean ?? 0)}%p</td>
+                    <td className={cn("py-1 text-right tabular-nums", signCls(x.picks?.mean))}>{fmtSigned(x.picks?.mean ?? 0)}%p</td>
+                    <td className={cn("py-1 text-right tabular-nums", signCls(x.avoid?.mean))}>{fmtSigned(x.avoid?.mean ?? 0)}%p</td>
+                    <td className="py-1 text-right tabular-nums">{x.spx_direction_hit}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              주도주 흐름을 넣으면 &ldquo;주도주가 꺾인 시기&rdquo;를 더 잘 찾지만, 그것이 예측력으로 이어졌는지는 위 숫자로 판단하세요.
+            </p>
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardContent className="overflow-x-auto pt-3">
           <div className="mb-1 text-xs text-muted-foreground">설정을 바꿔도 결론이 같은지 (하나의 운 좋은 설정만 고르지 않기 위해 모두 공개)</div>

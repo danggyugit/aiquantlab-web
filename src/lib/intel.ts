@@ -323,6 +323,26 @@ export type RegimeVariant = {
   avoid: RegimeTestStat;
   spx_pred_corr: number;
 };
+export type RegimeFeatureSet = {
+  label: string;
+  tests: number;
+  sector_ic: RegimeTestStat;
+  sector_spread: RegimeTestStat;
+  picks: RegimeTestStat;
+  avoid: RegimeTestStat;
+  spx_pred_corr: number;
+  spx_direction_hit: number;
+};
+export type RegimeRecentRow = { key: string; label: string; group: string; "13": number | null; "26": number | null };
+export type RegimeRecentIndustry = { name: string; sector: string | null; members: number | null; "13": number | null; "26": number | null };
+/** What actually happened in the last 3/6 months (not a forecast). */
+export type RegimeRecent = {
+  horizons: number[];
+  assets: RegimeRecentRow[];
+  industries_top?: RegimeRecentIndustry[];
+  industries_bottom?: RegimeRecentIndustry[];
+  semis?: { peak_date: string; from_peak: number | null; ret_13: number | null; ret_26: number | null; ret_52: number | null };
+};
 export type RegimeValidation = RegimeVariant & {
   step_weeks: number;
   start: string;
@@ -334,6 +354,8 @@ export type RegimeValidation = RegimeVariant & {
   /** [date, sector IC, top3−bottom3 spread, picks excess, avoid excess] */
   series: Array<[string, number | null, number | null, number | null, number | null]>;
   variants: RegimeVariant[];
+  /** Same test with and without the market-leadership features. */
+  feature_sets?: RegimeFeatureSet[];
 };
 export type IntelRegime = {
   updated_at: string;
@@ -352,10 +374,84 @@ export type IntelRegime = {
   picks: RegimePick[];
   avoid: RegimePick[];
   validation: RegimeValidation | Record<string, never>;
+  recent?: RegimeRecent;
   method: string;
 };
 
 export const getRegime = () => load<IntelRegime>("regime.json");
+
+/* ── Politics & news (data/news.json) ── */
+export type NewsIndex = {
+  label: string;
+  desc: string;
+  date: string;
+  value: number;
+  pct: number;
+  avg: number;
+  ago30: number | null;
+  history: Points;
+};
+export type NewsHeadline = { title: string; url: string; source: string | null; published: string | null };
+export type NewsAttention = {
+  share7: number;
+  z: number | null;
+  pct: number;
+  chg30: number | null;
+  history: Points;
+  stale: boolean;
+  tone7?: number;
+  tone_prev?: number;
+};
+export type NewsTheme = {
+  key: string;
+  label: string;
+  desc: string;
+  attention: NewsAttention | null;
+  headline_count: number;
+  stale: boolean;
+  headlines: NewsHeadline[];
+};
+export type NewsImpact = {
+  factor_moves: Record<string, number>;
+  sectors: Array<{ name: string; etf: string | null; move: number }>;
+  industries_up: Array<{ name: string; sector: string; move: number }>;
+  industries_down: Array<{ name: string; sector: string; move: number }>;
+};
+export type NewsEvent = {
+  title: string;
+  theme: string;
+  summary: string;
+  market_path: string;
+  horizon: "days" | "weeks" | "months" | null;
+  confidence: "high" | "medium" | "low" | null;
+  shocks: Record<string, number>;
+  tickers: string[];
+  sources: NewsHeadline[];
+  impact: NewsImpact | null;
+};
+export type NewsReading = {
+  briefing: string;
+  risk_tone: "risk_on" | "neutral" | "risk_off" | null;
+  events: NewsEvent[];
+  watch: string[];
+  net_shocks: Record<string, number>;
+  net_impact: NewsImpact | null;
+  generated_at?: string;
+  model?: string | null;
+  stale: boolean;
+};
+export type IntelNews = {
+  updated_at: string;
+  asof: string;
+  uncertainty: Record<string, NewsIndex | null>;
+  themes: NewsTheme[];
+  reading: NewsReading | null;
+  llm_error: string | null;
+  factors: Array<{ key: string; label: string; unit: string; shock: number }>;
+  method: string;
+};
+
+export const getNews = () => load<IntelNews>("news.json");
 
 export const getOntologyGraph = () => load<IntelOntologyGraph>("ontology/graph.json");
 export const getOntologyExposures = () => load<IntelExposures>("ontology/exposures.json");
