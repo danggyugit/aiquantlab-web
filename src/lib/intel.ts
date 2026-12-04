@@ -260,6 +260,103 @@ export type IntelUniverse = {
   members: UniverseMember[];
 };
 
+/* ── Regime / historical analogs (data/regime.json) ── */
+export type RegimeStat = { mean: number; median: number; hit: number; n: number; min: number; max: number };
+export type RegimeFeature = {
+  key: string;
+  label: string;
+  group: string;
+  unit: string;
+  desc: string;
+  digits: number;
+  value: number | null;
+  pct: number | null;
+  z: number | null;
+  ago26: number | null;
+};
+export type RegimeEpisode = {
+  date: string;
+  label: string | null;
+  distance: number;
+  closeness_pct: number;
+  quadrant: string | null;
+  groups: Record<string, number | null>;
+  similar: string[];
+  different: string[];
+  values: Record<string, number | null>;
+  spx_after: Record<string, number | null>;
+  spx_mdd: number | null;
+};
+export type RegimeAsset = {
+  key: string;
+  label: string;
+  group: string;
+  excess: boolean;
+  stats: Record<string, RegimeStat | null>;
+  episodes: Record<string, Array<number | null>>;
+};
+export type RegimeIndustry = { name: string; sector: string; members: number; stats: Record<string, RegimeStat | null> };
+export type RegimePick = {
+  ticker: string;
+  name: string | null;
+  sector: string | null;
+  industry: string | null;
+  index: string | null;
+  score: number;
+  rank: number;
+  mean: number | null;
+  hit: number | null;
+  n: number;
+  ind: number | null;
+  now_6m: number | null;
+  ext: number | null;
+  dv: number | null;
+  episodes: Array<number | null>;
+};
+export type RegimeTestStat = { mean: number; hit: number; n: number } | null;
+export type RegimeVariant = {
+  horizon_weeks: number;
+  episodes: number;
+  sector_ic: RegimeTestStat;
+  sector_spread: RegimeTestStat;
+  picks: RegimeTestStat;
+  avoid: RegimeTestStat;
+  spx_pred_corr: number;
+};
+export type RegimeValidation = RegimeVariant & {
+  step_weeks: number;
+  start: string;
+  end: string;
+  tests: number;
+  sector_ic_momentum: RegimeTestStat;
+  spx_direction_hit: number;
+  spx_up_share: number;
+  /** [date, sector IC, top3−bottom3 spread, picks excess, avoid excess] */
+  series: Array<[string, number | null, number | null, number | null, number | null]>;
+  variants: RegimeVariant[];
+};
+export type IntelRegime = {
+  updated_at: string;
+  asof: string;
+  groups: Array<{ key: string; label: string }>;
+  features: RegimeFeature[];
+  quadrant: { key: string; label: string; desc: string; growth: number | null; inflation: number | null } | null;
+  quadrant_history: Array<[string, string | null]>;
+  horizons: number[];
+  main_horizon: number;
+  episodes: RegimeEpisode[];
+  timeline: Points;
+  asset_groups: Record<string, string>;
+  assets: RegimeAsset[];
+  industries: RegimeIndustry[];
+  picks: RegimePick[];
+  avoid: RegimePick[];
+  validation: RegimeValidation | Record<string, never>;
+  method: string;
+};
+
+export const getRegime = () => load<IntelRegime>("regime.json");
+
 export const getOntologyGraph = () => load<IntelOntologyGraph>("ontology/graph.json");
 export const getOntologyExposures = () => load<IntelExposures>("ontology/exposures.json");
 export const getOntologyFactors = () => load<IntelOntoFactors>("ontology/factors.json");
