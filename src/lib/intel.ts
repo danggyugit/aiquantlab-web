@@ -470,3 +470,51 @@ export function findCard<T extends { slug: string }>(
   }
   return undefined;
 }
+
+// ── 종합 판단 (synthesis.json) ─────────────────────────────────
+export type SynthSignalKey = "recent" | "factors" | "news" | "analog";
+
+export interface SynthSector {
+  sector: string;
+  etf: string;
+  signals: Record<SynthSignalKey, number | null>;
+  dirs: Record<SynthSignalKey, -1 | 0 | 1 | null>;
+  recent_26w: number | null;
+  analog_hit: number | null;
+  agree: "up" | "down" | "mixed" | null;
+}
+
+export interface SynthEvalCell {
+  ic: number;
+  hit: number;
+  n: number;
+}
+
+export interface IntelSynthesis {
+  updated_at: string;
+  asof: string;
+  headline: string[];
+  context: {
+    liquidity: { score: number; label: string; change_4w: number | null } | null;
+    overheat: { score: number; label: string; change_4w: number | null } | null;
+    uncertainty: { value: number; pct: number } | null;
+    quadrant: { label: string } | null;
+    risk_tone: "risk_on" | "neutral" | "risk_off" | null;
+    news_stale: boolean | null;
+    news_generated_at: string | null;
+    analog_episodes: Array<{ date: string; label: string | null }>;
+  };
+  signal_info: Record<SynthSignalKey, { label: string; desc: string; kind: string }>;
+  deadband: Record<SynthSignalKey, number>;
+  sectors: SynthSector[];
+  evaluation: {
+    dates: number;
+    first?: string | null;
+    min_dates?: number;
+    ready: boolean;
+    signals?: Record<SynthSignalKey, Record<string, SynthEvalCell | null>>;
+  };
+  method: string;
+}
+
+export const getSynthesis = () => load<IntelSynthesis>("synthesis.json");

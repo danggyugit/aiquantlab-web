@@ -6,12 +6,15 @@ import {
   getIntelManifest,
   getIntelMarkets,
   getIntelOverheat,
+  getSynthesis,
   type IntelBreadth,
   type MacroCard,
   type MarketCard,
   type PeriodKey,
+  type Points,
   type ScoreComponent,
 } from "@/lib/intel";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import {
   changeTone,
@@ -24,7 +27,8 @@ import {
   retColor,
   SECTOR_KO,
 } from "./format";
-import { BreadthChart, NetLiquidityOverlay, ScoreHistoryChart } from "./intel-charts";
+import { BreadthChart, GaugeTrend, NetLiquidityOverlay, ScoreHistoryChart } from "./intel-charts";
+import { SynthesisSection } from "./synthesis";
 import { ScoreBar, ScoreGauge, Sparkline, scoreColor } from "./visuals";
 
 export const metadata = { title: "마켓 인텔리전스 · AI Quant Lab" };
@@ -47,12 +51,13 @@ const KEY_MARKETS = [
 ];
 
 export default async function IntelPage() {
-  const [macro, liq, heat, markets, manifest] = await Promise.all([
+  const [macro, liq, heat, markets, manifest, synth] = await Promise.all([
     getIntelMacro(),
     getIntelLiquidity(),
     getIntelOverheat(),
     getIntelMarkets(),
     getIntelManifest(),
+    getSynthesis(),
   ]);
 
   if (!macro && !liq && !heat && !markets) {
@@ -74,6 +79,9 @@ export default async function IntelPage() {
 
   return (
     <Shell updatedAt={manifest?.finished_at ?? liq?.updated_at ?? null} failed={failed}>
+      {/* ═══ 0. Synthesis ═══ */}
+      {synth && synth.sectors?.length > 0 && <SynthesisSection data={synth} />}
+
       {/* ═══ 1. Gauges ═══ */}
       <div className="grid grid-cols-3 gap-2 md:gap-3">
         {liq && (
@@ -84,6 +92,8 @@ export default async function IntelPage() {
             change4w={liq.change_4w}
             summary={liq.summary}
             note="높을수록 돈이 풀리는 환경"
+            history={liq.score_history}
+            trendColor="var(--chart-2)"
           />
         )}
         {heat && (
@@ -95,6 +105,8 @@ export default async function IntelPage() {
             summary={heat.summary}
             note="높을수록 과열 (낮으면 공포)"
             invert
+            history={heat.score_history}
+            trendColor="var(--chart-5)"
           />
         )}
         {epu && epu.pct_10y !== null && epu.pct_10y !== undefined && (
@@ -104,8 +116,13 @@ export default async function IntelPage() {
             label={epu.pct_10y >= 80 ? "매우 높음" : epu.pct_10y >= 60 ? "높음" : epu.pct_10y >= 40 ? "보통" : "낮음"}
             change4w={null}
             summary={`경제정책 불확실성 지수 30일 평균 ${epu.value?.toFixed(0)} · 최근 10년 중 상위 ${(100 - epu.pct_10y).toFixed(0)}%`}
-            note="뉴스 기반 지수 (Baker·Bloom·Davis). 정치 이슈 분석은 추가 예정"
+            note="뉴스 기반 지수 (Baker·Bloom·Davis). 추이는 지수 원값"
             invert
+            history={epu.history}
+            trendColor="var(--chart-4)"
+            trendScore={false}
+            href="/politics"
+            hrefLabel="정치·뉴스 분석 →"
           />
         )}
       </div>
@@ -258,6 +275,11 @@ function GaugeCard({
   summary,
   note,
   invert = false,
+  history,
+  trendColor,
+  trendScore = true,
+  href,
+  hrefLabel,
 }: {
   title: string;
   score: number;
@@ -266,6 +288,11 @@ function GaugeCard({
   summary: string;
   note: string;
   invert?: boolean;
+  history?: Points;
+  trendColor?: string;
+  trendScore?: boolean;
+  href?: string;
+  hrefLabel?: string;
 }) {
   return (
     <Card>
@@ -286,6 +313,14 @@ function GaugeCard({
         )}
         <p className="mt-1 hidden text-xs leading-relaxed text-muted-foreground md:block">{summary}</p>
         <p className="hidden text-[10px] text-muted-foreground/70 md:block">{note}</p>
+        {history && history.length > 1 && (
+          <GaugeTrend points={history} color={trendColor ?? "var(--chart-1)"} score={trendScore} />
+        )}
+        {href && (
+          <Link href={href} className="mt-0.5 text-[10px] text-primary hover:underline md:text-xs">
+            {hrefLabel}
+          </Link>
+        )}
       </CardContent>
     </Card>
   );

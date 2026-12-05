@@ -1,10 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
   Line,
   LineChart,
   ReferenceArea,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -135,6 +139,99 @@ export function BreadthChart({
           )}
         </LineChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+const GAUGE_PERIODS = [
+  { key: "1y", label: "1년", years: 1 },
+  { key: "3y", label: "3년", years: 3 },
+  { key: "all", label: "전체", years: 0 },
+] as const;
+
+/**
+ * Small history chart under a gauge: how the gauge's value moved over time,
+ * with a 1y / 3y / all toggle. `score` charts are fixed to 0-100 with the
+ * 50 midline; otherwise the axis fits the data (e.g. raw EPU index).
+ */
+export function GaugeTrend({
+  points,
+  color,
+  score = true,
+  unit = "",
+  height = 72,
+}: {
+  points: Points;
+  color: string;
+  score?: boolean;
+  unit?: string;
+  height?: number;
+}) {
+  const [period, setPeriod] = useState<(typeof GAUGE_PERIODS)[number]["key"]>("1y");
+  const years = GAUGE_PERIODS.find((p) => p.key === period)!.years;
+  const last = points.length ? points[points.length - 1][0] : "";
+  let cut = "";
+  if (years && last) {
+    const d = new Date(last);
+    d.setFullYear(d.getFullYear() - years);
+    cut = d.toISOString().slice(0, 10);
+  }
+  const data = points.filter((p) => p[0] >= cut).map(([date, v]) => ({ date, v }));
+  const first = points[0]?.[0]?.slice(0, 4);
+  const id = `gt-${color.replace(/[^a-z0-9]/gi, "")}`;
+  return (
+    <div className="mt-1 w-full">
+      <div className="flex items-center justify-between gap-1">
+        <span className="hidden text-[10px] text-muted-foreground md:inline">추이{period === "all" && first ? ` (${first}~)` : ""}</span>
+        <div className="mx-auto flex gap-0.5 whitespace-nowrap md:mx-0">
+          {GAUGE_PERIODS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => setPeriod(p.key)}
+              className={
+                "rounded px-1 py-px text-[9px] md:px-1.5 md:text-[10px] " +
+                (p.key === period ? "bg-muted font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")
+              }
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {data.length < 2 ? (
+        <Empty height={height} />
+      ) : (
+        <div style={{ height, width: "100%" }}>
+          <ResponsiveContainer>
+            <AreaChart data={data} margin={{ top: 4, right: 2, bottom: 0, left: 2 }}>
+              <defs>
+                <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={color} stopOpacity={0.35} />
+                  <stop offset="100%" stopColor={color} stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <XAxis dataKey="date" hide />
+              <YAxis hide domain={score ? [0, 100] : ["auto", "auto"]} />
+              {score && <ReferenceLine y={50} stroke="var(--border)" strokeDasharray="2 3" />}
+              <Tooltip
+                contentStyle={{ ...TOOLTIP, fontSize: 11, padding: "4px 8px" }}
+                labelStyle={{ fontSize: 10, color: "var(--muted-foreground)" }}
+                formatter={(v) => [`${Number(v).toFixed(score ? 1 : 0)}${unit}`, score ? "점수" : "지수"]}
+              />
+              <Area type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} fill={`url(#${id})`} dot={false} isAnimationActive={false} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+      {data.length >= 2 && (
+        <div className="flex justify-between text-[9px] tabular-nums text-muted-foreground md:text-[10px]">
+          <span>{data[0].date.slice(0, 7)}~</span>
+          <span className="hidden md:inline">
+            최저 {Math.min(...data.map((d) => d.v)).toFixed(0)} · 최고 {Math.max(...data.map((d) => d.v)).toFixed(0)}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
