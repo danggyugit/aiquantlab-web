@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { getNews } from "@/lib/intel";
 import { PoliticsView } from "./politics-view";
+import { fmtKst } from "../intel/format";
 
 export const metadata = { title: "정치·뉴스 · AI Quant Lab" };
 // Per-request render (fetch still cached 10 min) so a failed fetch is never frozen in ISR.
@@ -24,7 +25,7 @@ export default async function PoliticsPage() {
         </p>
         {data && (
           <p className="text-xs text-muted-foreground">
-            기준 {data.asof} · 갱신 {data.updated_at.slice(0, 16).replace("T", " ")} UTC
+            갱신 {fmtKst(data.updated_at)}
           </p>
         )}
       </header>

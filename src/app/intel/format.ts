@@ -107,3 +107,21 @@ export const SECTOR_KO: Record<string, string> = {
   "Real Estate": "부동산",
   Unclassified: "미분류",
 };
+
+/**
+ * Pipeline timestamps are UTC (some without an offset). Show them in Korean
+ * time so a 07:50 KST run doesn't read as "yesterday": "2026-12-05 07:50 KST".
+ */
+export function fmtKst(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  const s = /[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`;
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 16).replace("T", " ");
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(d).map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute} KST`;
+}

@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { getOntologyExposures, getOntologyFactors, getOntologyGraph } from "@/lib/intel";
 import { OntologyExplorer } from "./ontology-explorer";
+import { fmtKst } from "../intel/format";
 
 export const metadata = { title: "마켓 온톨로지 · AI Quant Lab" };
 // Render per request (the JSON fetches are still cached for 10 min in the data
@@ -46,7 +47,7 @@ export default async function OntologyPage() {
     <Shell
       subtitle={`요인 ${graph.factors.length} · 섹터 ${exposures.sectors.length} · 분석 산업 ${exposures.industries.length} (전체 ${industries}) · 검증된 경로 ${
         counts.verified ?? 0
-      } · 원인 불명 동조 ${counts.statistical ?? 0} · 분석 기간 ${exposures.window.start.slice(0, 10)} ~ ${exposures.window.end.slice(0, 10)} (${exposures.window.weeks}주) · 갱신 ${graph.updated_at.slice(0, 16).replace("T", " ")} UTC`}
+      } · 원인 불명 동조 ${counts.statistical ?? 0} · 분석 기간 ${exposures.window.start.slice(0, 10)} ~ ${exposures.window.end.slice(0, 10)} (${exposures.window.weeks}주) · 갱신 ${fmtKst(graph.updated_at)}`}
     >
       <OntologyExplorer graph={graph} exposures={exposures} factorData={factorData} />
     </Shell>

@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { IntelSynthesis, SynthSector, SynthSignalKey } from "@/lib/intel";
 import { cn } from "@/lib/utils";
-import { SECTOR_KO } from "./format";
+import { fmtKst, SECTOR_KO } from "./format";
 
 const COLS: SynthSignalKey[] = ["recent", "factors", "news", "analog"];
 const LINK: Record<SynthSignalKey, string | null> = {
@@ -59,7 +59,7 @@ export function SynthesisSection({ data }: { data: IntelSynthesis }) {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <CardTitle className="text-base">종합 판단</CardTitle>
           <span className="text-[11px] text-muted-foreground">
-            기준 {data.asof}
+            갱신 {fmtKst(data.updated_at)}
             {data.context.news_stale && " · 뉴스 해석은 이전 값"}
           </span>
         </div>

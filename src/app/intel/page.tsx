@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import {
   changeTone,
   fmtDate,
+  fmtKst,
   fmtMacroChange,
   fmtMacroValue,
   fmtPct,
@@ -244,7 +245,7 @@ function Shell({
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">마켓 인텔리전스</h1>
         <p className="text-sm text-muted-foreground">
           유동성 · 과열 · 정책 리스크 · 매크로 · 원자재 · 섹터를 한 화면에
-          {updatedAt && <> · 갱신 {updatedAt.slice(0, 16).replace("T", " ")} UTC</>}
+          {updatedAt && <> · 갱신 {fmtKst(updatedAt)}</>}
         </p>
         {failed.length > 0 && (
           <p className="text-xs text-amber-400">일부 데이터({failed.join(", ")})가 오늘 갱신되지 않아 이전 값을 표시합니다.</p>

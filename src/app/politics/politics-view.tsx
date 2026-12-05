@@ -6,6 +6,7 @@ import type { IntelNews, NewsEvent, NewsImpact, NewsIndex, NewsTheme, Points } f
 import { cn } from "@/lib/utils";
 import { SECTOR_KO } from "../intel/format";
 import { fmtSigned } from "../ontology/labels";
+import { fmtKst } from "../intel/format";
 
 const TONE: Record<string, { label: string; cls: string }> = {
   risk_on: { label: "위험 선호", cls: "bg-emerald-500/15 text-emerald-400" },
@@ -57,7 +58,7 @@ export function PoliticsView({ data }: { data: IntelNews }) {
             {r?.risk_tone && <span className={cn("rounded-md px-2 py-0.5 text-xs font-semibold", TONE[r.risk_tone].cls)}>{TONE[r.risk_tone].label}</span>}
             {r?.generated_at && (
               <span className="text-xs text-muted-foreground">
-                {r.generated_at.slice(0, 16).replace("T", " ")} UTC · Claude{r.model ? ` (${r.model})` : ""}
+                {fmtKst(r.generated_at)} · Claude{r.model ? ` (${r.model})` : ""}
               </span>
             )}
             {r?.stale && <span className="rounded bg-amber-400/15 px-1.5 py-0.5 text-xs text-amber-400">이전 해석 (오늘 갱신 실패)</span>}
