@@ -5,8 +5,9 @@
  * combined score. "일치" only when the three non-analog signals agree.
  */
 import Link from "next/link";
+import { Fragment } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { IntelSynthesis, SynthSector, SynthSignalKey } from "@/lib/intel";
+import type { IntelSynthesis, SynthBacktest, SynthSector, SynthSignalKey } from "@/lib/intel";
 import { cn } from "@/lib/utils";
 import { fmtKst, SECTOR_KO } from "./format";
 
@@ -41,8 +42,8 @@ function Cell({ v, dir, dim, digits = 1 }: { v: number | null; dir: -1 | 0 | 1 |
 }
 
 function Agree({ a }: { a: SynthSector["agree"] }) {
-  if (a === "up") return <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-400">모두 우호</span>;
-  if (a === "down") return <span className="rounded bg-red-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-red-400">모두 불리</span>;
+  if (a === "up") return <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-400">모두 강세</span>;
+  if (a === "down") return <span className="rounded bg-red-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-red-400">모두 약세</span>;
   if (a === "mixed") return <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">엇갈림</span>;
   return <span className="text-[11px] text-muted-foreground/60">신호 부족</span>;
 }
@@ -143,6 +144,8 @@ export function SynthesisSection({ data }: { data: IntelSynthesis }) {
           ))}
         </ul>
 
+        {data.backtest && <BacktestBox bt={data.backtest} />}
+
         <div className="rounded-md border border-dashed border-border/60 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
           <p>{data.method}</p>
           {ev.ready && ev.signals ? (
@@ -174,5 +177,88 @@ export function SynthesisSection({ data }: { data: IntelSynthesis }) {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+const BT_ORDER = ["recent", "mom26", "mom12_1", "rev4", "factors", "agree"];
+
+function icTone(ic: number, t: number | null): string {
+  const sig = t !== null && Math.abs(t) >= 2;
+  if (!sig) return "text-muted-foreground";
+  return ic > 0 ? "text-emerald-400 font-semibold" : "text-red-400 font-semibold";
+}
+
+/** 2008-now point-in-time test of the sector signals. */
+function BacktestBox({ bt }: { bt: SynthBacktest }) {
+  const rows = BT_ORDER.filter((k) => bt.signals[k]);
+  const any = rows.some((k) => bt.horizons.some((h) => {
+    const c = bt.signals[k][String(h)]?.all;
+    return c && c.t !== null && c.ic > 0 && c.t >= 2;
+  }));
+  const first = bt.signals[rows[0]]?.[String(bt.horizons[0])]?.all?.first?.slice(0, 4);
+  return (
+    <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2.5">
+      <p className="text-xs font-semibold text-amber-300">
+        검증: 이 신호들로 다음에 오를 섹터를 고를 수 있었나? ({first}년~ 매주, 그 시점 데이터만 사용)
+      </p>
+      <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+        {any
+          ? "일부 신호가 우연 이상으로 맞혔습니다(초록). 그래도 효과 크기를 함께 보세요."
+          : "어느 신호도 우연 이상으로 맞히지 못했습니다. 강한 섹터가 다음 달에도 강하다는 근거는 이 데이터에서 찾을 수 없었습니다. 표는 '지금의 흐름'으로만 보세요."}
+      </p>
+      <div className="-mx-1 mt-2 overflow-x-auto">
+        <table className="w-full min-w-[560px] text-[11px]">
+          <thead>
+            <tr className="text-left text-muted-foreground">
+              <th className="px-1 py-1 font-medium">신호</th>
+              {bt.horizons.map((h) => (
+                <th key={h} className="px-1 py-1 font-medium" colSpan={3}>
+                  다음 {h === 4 ? "1개월" : h === 13 ? "3개월" : `${h}주`}
+                </th>
+              ))}
+            </tr>
+            <tr className="text-left text-[10px] text-muted-foreground/80">
+              <th />
+              {bt.horizons.map((h) => (
+                <Fragment key={h}>
+                  <th className="px-1 font-normal">순위상관</th>
+                  <th className="px-1 font-normal">맞힌 주</th>
+                  <th className="px-1 font-normal">상위{bt.top}−하위{bt.top} (연)</th>
+                </Fragment>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((k) => (
+              <tr key={k} className="border-t border-border/30">
+                <td className="whitespace-nowrap px-1 py-1">{bt.labels[k] ?? k}</td>
+                {bt.horizons.map((h) => {
+                  const c = bt.signals[k][String(h)]?.all;
+                  if (!c) return <td key={h} colSpan={3} className="px-1 text-muted-foreground/50">–</td>;
+                  return (
+                    <Fragment key={h}>
+                      <td className={cn("px-1 tabular-nums", icTone(c.ic, c.t))}>
+                        {c.ic >= 0 ? "+" : ""}
+                        {c.ic.toFixed(2)}
+                      </td>
+                      <td className="px-1 tabular-nums text-muted-foreground">{c.hit}%</td>
+                      <td className="px-1 tabular-nums text-muted-foreground">
+                        {c.spread_ann >= 0 ? "+" : ""}
+                        {c.spread_ann.toFixed(1)}%p
+                      </td>
+                    </Fragment>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-1.5 text-[10px] leading-relaxed text-muted-foreground/80">
+        순위상관: 신호 순위와 실제 다음 성과 순위의 상관 (0 = 무관, 1 = 완벽). 맞힌 주: 상관이 양(+)이었던 주의 비율 (50% = 동전).
+        상위−하위: 신호 상위 {bt.top}개 섹터와 하위 {bt.top}개 섹터의 다음 성과 차이를 1년으로 환산. 색은 통계적으로 의미 있을 때만
+        (중복 없는 표본 t ≥ 2) 표시합니다. 뉴스 해석은 과거 기록이 없어 매일 기록 중입니다.
+      </p>
+    </div>
   );
 }

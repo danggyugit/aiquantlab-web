@@ -514,7 +514,28 @@ export interface IntelSynthesis {
     ready: boolean;
     signals?: Record<SynthSignalKey, Record<string, SynthEvalCell | null>>;
   };
+  backtest?: SynthBacktest | null;
   method: string;
+}
+
+export interface SynthBacktestCell {
+  ic: number;
+  t: number | null;
+  hit: number;
+  spread: number;
+  spread_ann: number;
+  n: number;
+  n_indep: number;
+  first: string;
+  last: string;
+}
+
+export interface SynthBacktest {
+  labels: Record<string, string>;
+  horizons: number[];
+  periods: string[];
+  top: number;
+  signals: Record<string, Record<string, { all: SynthBacktestCell | null; periods: Record<string, SynthBacktestCell | null> }>>;
 }
 
 export const getSynthesis = () => load<IntelSynthesis>("synthesis.json");
