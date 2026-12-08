@@ -204,7 +204,10 @@ function BacktestBox({ bt }: { bt: SynthBacktest }) {
       <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
         {any
           ? "일부 신호가 우연 이상으로 맞혔습니다(초록). 그래도 효과 크기를 함께 보세요."
-          : "어느 신호도 우연 이상으로 맞히지 못했습니다. 강한 섹터가 다음 달에도 강하다는 근거는 이 데이터에서 찾을 수 없었습니다. 표는 '지금의 흐름'으로만 보세요."}
+          : "어느 신호도 우연 이상으로 맞히지 못했습니다. 강한 섹터가 다음 달에도 강하다는 근거는 이 데이터에서 찾을 수 없었습니다. 표는 '지금의 흐름'으로만 보세요."}{" "}
+        <Link href="/guide?tab=intel" className="text-primary hover:underline">
+          무엇을 알 수 있고 없는지 →
+        </Link>
       </p>
       <div className="-mx-1 mt-2 overflow-x-auto">
         <table className="w-full min-w-[560px] text-[11px]">

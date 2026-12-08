@@ -2,8 +2,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ChevronDown } from "lucide-react";
+import { IntelGuide } from "./intel-guide";
 
 export const metadata = { title: "가이드 · AI Quant Lab" };
+export const dynamic = "force-dynamic";
+
+const TABS = ["intel", "overview", "analysis", "investing", "research"] as const;
 
 /**
  * Mirrors Streamlit 15_Guide.py:
@@ -250,7 +254,9 @@ const RESEARCH: Expander[] = [
   },
 ];
 
-export default function GuidePage() {
+export default async function GuidePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
+  const initial = TABS.includes(tab as (typeof TABS)[number]) ? (tab as string) : "overview";
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
       {/* Hero */}
@@ -261,8 +267,11 @@ export default function GuidePage() {
         </p>
       </div>
 
-      <Tabs defaultValue="overview">
+      <Tabs defaultValue={initial}>
         <TabsList className="flex flex-wrap gap-1 bg-transparent p-0">
+          <TabsTrigger value="intel" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            🧭 인텔리전스 읽는 법
+          </TabsTrigger>
           <TabsTrigger value="overview" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             🌐 Market Overview
           </TabsTrigger>
@@ -276,6 +285,14 @@ export default function GuidePage() {
             📈 Research
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="intel" className="mt-4 flex flex-col gap-3">
+          <TabIntro
+            tag="Intelligence"
+            text="마켓 인텔리전스·온톨로지·국면 분석·정치·뉴스로 무엇을 알 수 있고 무엇은 알 수 없는지, 검증 결과와 함께 정리합니다."
+          />
+          <IntelGuide />
+        </TabsContent>
 
         <TabsContent value="overview" className="mt-4 flex flex-col gap-3">
           <TabIntro
