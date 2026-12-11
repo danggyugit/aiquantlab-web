@@ -4,7 +4,7 @@ import { PoliticsView } from "./politics-view";
 import { fmtKst } from "../intel/format";
 
 export const metadata = { title: "정치·뉴스 · AI Quant Lab" };
-// Per-request render (fetch still cached 10 min) so a failed fetch is never frozen in ISR.
+// Per-request render so a failed fetch is never frozen in ISR.
 export const dynamic = "force-dynamic";
 
 /**
