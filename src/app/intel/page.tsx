@@ -33,7 +33,7 @@ import { SynthesisSection } from "./synthesis";
 import { ScoreBar, ScoreGauge, Sparkline, scoreColor } from "./visuals";
 
 export const metadata = { title: "마켓 인텔리전스 · AI Quant Lab" };
-// Per-request render (fetch still cached 10 min): ISR froze this page on 12-06
+// Per-request render: ISR froze this page on 12-06
 // while the data kept updating, same as the other intel pages avoid.
 export const dynamic = "force-dynamic";
 

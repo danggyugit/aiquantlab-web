@@ -11,15 +11,17 @@
 
 const DEFAULT_BASE = "https://raw.githubusercontent.com/danggyugit/market-intel-data/main/data";
 const BASE = (process.env.MARKET_INTEL_BASE ?? DEFAULT_BASE).replace(/\/$/, "");
-const REVALIDATE_SECONDS = 600;
 
 /** `[date, value]` pairs — compact chart history. */
 export type Points = Array<[string, number]>;
 
 async function load<T>(file: string): Promise<T | null> {
   try {
+    // No Next.js data cache: with a 10-min revalidate the first visit after a
+    // quiet stretch got the previous day's file (stale-while-revalidate).
+    // GitHub raw already caches for 5 minutes.
     const res = await fetch(`${BASE}/${file}`, {
-      next: { revalidate: REVALIDATE_SECONDS },
+      cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return null;
